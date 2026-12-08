@@ -1,0 +1,5 @@
+# Jangan pernah commit data login / backup ke repo ini.
+*.json
+!package.json
+passku-backup-*.json
+.DS_Store

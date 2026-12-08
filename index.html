@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>PassKu — Catatan Login</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0f172a;
+    --bg2: #1e293b;
+    --card: #1e293b;
+    --card2: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #22d3ee;
+    --accent2: #0ea5e9;
+    --danger: #f87171;
+    --green: #4ade80;
+    --border: #334155;
+    --radius: 16px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  /* ---------- Lock screen ---------- */
+  #lockScreen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    gap: 8px;
+  }
+  .logo { font-size: 64px; line-height: 1; }
+  .app-title { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; }
+  .app-title span { color: var(--accent); }
+  .app-sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; text-align: center; max-width: 320px; line-height: 1.5; }
+  .lock-card {
+    width: 100%; max-width: 380px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .lock-card h2 { font-size: 18px; font-weight: 700; }
+  .lock-card p { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .lock-card label { font-size: 13px; color: var(--muted); font-weight: 600; }
+  input[type="text"], input[type="password"], input[type="search"], textarea, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-size: 16px;
+    padding: 13px 14px;
+    outline: none;
+    font-family: inherit;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  textarea { min-height: 72px; resize: vertical; }
+  .btn {
+    width: 100%;
+    border: none; border-radius: 12px;
+    padding: 14px;
+    font-size: 16px; font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: opacity .15s;
+  }
+  .btn:active { opacity: .75; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #082f49; }
+  .btn-ghost { background: var(--card2); color: var(--text); }
+  .btn-danger { background: rgba(248,113,113,.15); color: var(--danger); border: 1px solid rgba(248,113,113,.4); }
+  .btn-sm { width: auto; padding: 9px 14px; font-size: 14px; border-radius: 10px; }
+  .error { color: var(--danger); font-size: 13px; min-height: 18px; }
+  .hint { color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }
+  .hint b { color: #fbbf24; }
+  /* ---------- Main app ---------- */
+  #app { display: none; flex: 1; flex-direction: column; max-width: 640px; width: 100%; margin: 0 auto; padding: 0 0 90px; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(15,23,42,.92);
+    backdrop-filter: blur(10px);
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .header-row h1 { font-size: 22px; font-weight: 800; }
+  .header-row h1 span { color: var(--accent); }
+  .icon-btns { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:active { opacity: .7; }
+  .search-wrap { position: relative; }
+  .search-wrap input { padding-left: 40px; }
+  .search-wrap .search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; pointer-events: none; }
+  .count { color: var(--muted); font-size: 13px; padding: 12px 16px 4px; }
+  #list { padding: 6px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .entry {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .entry-head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px; cursor: pointer; width: 100%;
+    background: none; border: none; color: var(--text);
+    font-family: inherit; text-align: left;
+  }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: #082f49;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+  }
+  .entry-info { flex: 1; min-width: 0; }
+  .entry-name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-user { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .entry-head .chev { color: var(--muted); font-size: 18px; transition: transform .2s; }
+  .entry.open .chev { transform: rotate(180deg); }
+  .entry-body { display: none; border-top: 1px solid var(--border); padding: 14px 16px; flex-direction: column; gap: 10px; }
+  .entry.open .entry-body { display: flex; }
+  .field-row { display: flex; align-items: center; gap: 8px; }
+  .field-row .field-label { font-size: 12px; color: var(--muted); font-weight: 600; width: 74px; flex-shrink: 0; }
+  .field-row .field-val {
+    flex: 1; min-width: 0;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; font-size: 15px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .field-row .field-val.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .copy-btn {
+    flex-shrink: 0; height: 40px; padding: 0 14px; border-radius: 10px;
+    background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .copy-btn:active { background: var(--accent); color: #082f49; }
+  .copy-btn.copied { background: var(--green); color: #052e16; border-color: var(--green); }
+  .notes-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--muted); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .entry-actions { display: flex; gap: 8px; }
+  .entry-actions .btn { flex: 1; }
+  .empty {
+    text-align: center; color: var(--muted); padding: 48px 24px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .empty .big { font-size: 48px; }
+  .empty p { font-size: 14px; line-height: 1.6; max-width: 280px; }
+  /* FAB */
+  #fab {
+    position: fixed; bottom: 22px; right: 22px; z-index: 20;
+    width: 60px; height: 60px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #082f49; font-size: 32px; font-weight: 300; line-height: 1;
+    border: none; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(34,211,238,.4);
+    display: none; align-items: center; justify-content: center;
+  }
+  #fab:active { transform: scale(.94); }
+  /* ---------- Modal ---------- */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(2,6,23,.75);
+    backdrop-filter: blur(4px);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    width: 100%; max-width: 640px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 24px 24px 0 0;
+    padding: 20px 20px 28px;
+    max-height: 92dvh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .modal h2 { font-size: 19px; font-weight: 800; }
+  .modal .sub { color: var(--muted); font-size: 13px; line-height: 1.5; margin-top: -6px; }
+  .modal label { font-size: 13px; color: var(--muted); font-weight: 600; display: block; margin-bottom: -6px; }
+  .pw-wrap { position: relative; display: flex; gap: 8px; }
+  .pw-wrap input { flex: 1; }
+  .pw-wrap .toggle {
+    flex-shrink: 0; width: 48px; border-radius: 12px;
+    background: var(--card2); border: 1px solid var(--border);
+    color: var(--text); font-size: 18px; cursor: pointer;
+  }
+  .modal-actions { display: flex; gap: 10px; margin-top: 4px; }
+  .modal-actions .btn { flex: 1; }
+  .divider { height: 1px; background: var(--border); margin: 4px 0; }
+  .menu-row { display: flex; flex-direction: column; gap: 8px; }
+  .menu-row .btn { text-align: left; }
+  /* Toast */
+  #toast {
+    position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(20px);
+    background: #f1f5f9; color: #0f172a;
+    padding: 11px 20px; border-radius: 999px;
+    font-size: 14px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: all .25s;
+    z-index: 50; white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  /* Confirm */
+  .confirm-box { text-align: center; padding: 8px 0; }
+  .confirm-box p { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 8px 0 4px; }
+  .confirm-box p b { color: var(--text); }
+  @media (min-width: 700px) {
+    .modal-overlay { align-items: center; padding: 24px; }
+    .modal { border-radius: 24px; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LOCK SCREEN ============ -->
+<div id="lockScreen">
+  <div class="logo">🔐</div>
+  <div class="app-title">Pass<span>Ku</span></div>
+  <div class="app-sub">Catatan login kamu — username, email &amp; password, tersimpan aman di HP ini.</div>
+
+  <!-- Setup master password (first run) -->
+  <div class="lock-card" id="setupCard" style="display:none">
+    <h2>Buat Master Password</h2>
+    <p>Ini satu-satunya kunci untuk membuka semua login kamu. <b style="color:#fbbf24">Jangan sampai lupa</b> — tidak ada cara reset.</p>
+    <label for="setupPw">Master Password</label>
+    <input type="password" id="setupPw" placeholder="Minimal 6 karakter" autocomplete="new-password">
+    <label for="setupPw2">Ulangi Master Password</label>
+    <input type="password" id="setupPw2" placeholder="Ketik ulang" autocomplete="new-password">
+    <div class="error" id="setupErr"></div>
+    <button class="btn btn-primary" id="setupBtn">Buat &amp; Mulai</button>
+    <div class="hint">Semua data dienkripsi di HP ini sebelum disimpan.<br>Tidak ada yang dikirim ke server mana pun.</div>
+  </div>
+
+  <!-- Unlock -->
+  <div class="lock-card" id="unlockCard" style="display:none">
+    <h2>Masukkan Master Password</h2>
+    <p>Buka brankas login kamu.</p>
+    <input type="password" id="unlockPw" placeholder="Master Password" autocomplete="current-password">
+    <div class="error" id="unlockErr"></div>
+    <button class="btn btn-primary" id="unlockBtn">Buka</button>
+    <div class="hint">Lupa master password? Data tidak bisa dipulihkan.<br><button class="btn btn-danger btn-sm" id="resetAllBtn" style="margin-top:10px">Hapus Semua Data &amp; Mulai Ulang</button></div>
+  </div>
+</div>
+
+<!-- ============ MAIN APP ============ -->
+<div id="app">
+  <header>
+    <div class="header-row">
+      <h1>Pass<span>Ku</span></h1>
+      <div class="icon-btns">
+        <button class="icon-btn" id="settingsBtn" title="Pengaturan">⚙️</button>
+        <button class="icon-btn" id="lockBtn" title="Kunci">🔒</button>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="search" id="searchInput" placeholder="Cari situs, username, email...">
+    </div>
+  </header>
+  <div class="count" id="countLabel"></div>
+  <div id="list"></div>
+</div>
+<button id="fab" title="Tambah login">+</button>
+
+<!-- ============ MODAL: ADD / EDIT ============ -->
+<div class="modal-overlay" id="entryModal">
+  <div class="modal">
+    <h2 id="entryModalTitle">Tambah Login</h2>
+    <p class="sub">Isi yang kamu mau simpan. Nanti gampang di-copy pas login.</p>
+    <label for="fSite">Nama Situs / Aplikasi *</label>
+    <input type="text" id="fSite" placeholder="contoh: Gmail, Instagram, Etsy">
+    <label for="fUser">Username / Email *</label>
+    <input type="text" id="fUser" placeholder="contoh: nama@email.com">
+    <label for="fPass">Password *</label>
+    <div class="pw-wrap">
+      <input type="password" id="fPass" placeholder="Password" autocomplete="new-password">
+      <button class="toggle" id="toggleFormPw" type="button">👁️</button>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="genPwBtn" type="button" style="align-self:flex-start">🎲 Buat Password Acak</button>
+    <label for="fNotes">Catatan (opsional)</label>
+    <textarea id="fNotes" placeholder="contoh: akun utama, 2FA pakai HP, dll."></textarea>
+    <div class="error" id="entryErr"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="entryCancelBtn">Batal</button>
+      <button class="btn btn-primary" id="entrySaveBtn">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: SETTINGS ============ -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h2>Pengaturan</h2>
+    <p class="sub">Backup &amp; keamanan brankas kamu.</p>
+    <div class="menu-row">
+      <button class="btn btn-ghost" id="exportBtn">⬇️ Backup (Unduh File Terenkripsi)</button>
+      <button class="btn btn-ghost" id="importBtn">⬆️ Pulihkan dari Backup</button>
+      <button class="btn btn-ghost" id="changePwBtn">🔑 Ganti Master Password</button>
+      <button class="btn btn-danger" id="wipeBtn">🗑️ Hapus Semua Data</button>
+    </div>
+    <div class="divider"></div>
+    <p class="hint" style="text-align:left">Backup berisi data yang <b>tetap terenkripsi</b> — hanya bisa dibuka dengan master password kamu. Simpan file backup di tempat aman (Drive / HP).</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="settingsCloseBtn">Tutup</button>
+    </div>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+  </div>
+</div>
+
+<!-- ============ MODAL: CHANGE MASTER PW ============ -->
+<div class="modal-overlay" id="changePwModal">
+  <div class="modal">
+    <h2>Ganti Master Password</h2>
+    <p class="sub">Semua data akan dienkripsi ulang dengan password baru.</p>
+    <label for="oldPw">Master Password Lama</label>
+    <input type="password" id="oldPw" placeholder="Password lama">
+    <label for="newPw">Master Password Baru</label>
+    <input type="password" id="newPw" placeholder="Minimal 6 karakter">
+    <label for="newPw2">Ulangi Password Baru</label>
+    <input type="password" id="newPw2" placeholder="Ketik ulang">
+    <div class="error" id="changePwErr"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="changePwCancelBtn">Batal</button>
+      <button class="btn btn-primary" id="changePwSaveBtn">Ganti</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: CONFIRM ============ -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <div class="confirm-box">
+      <div style="font-size:44px" id="confirmIcon">⚠️</div>
+      <h2 id="confirmTitle">Yakin?</h2>
+      <p id="confirmText"></p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="confirmNoBtn">Batal</button>
+      <button class="btn btn-danger" id="confirmYesBtn">Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   PassKu — password manager lokal, enkripsi client-side.
+   - Kunci: PBKDF2(master password, salt, 100.000x, SHA-256) -> AES-GCM 256
+   - Data: seluruh daftar entry dienkripsi jadi satu blob JSON,
+     disimpan di localStorage. Tidak ada data yang keluar dari HP.
+   ============================================================ */
+const LS_KEY = "passku.vault.v1";
+const LS_SALT = "passku.salt.v1";
+
+let masterKey = null;      // CryptoKey (AES-GCM) — hanya ada di memori saat terbuka
+let entries = [];          // array entry yang sudah didekripsi
+let editingId = null;      // id entry yang sedang diedit (null = tambah baru)
+let confirmAction = null;  // fungsi yang dijalankan saat konfirmasi "Ya"
+let openEntryId = null;    // id entry yang sedang dibuka detailnya
+
+const $ = (id) => document.getElementById(id);
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+/* ---------- util ---------- */
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function b64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+function unb64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+function showToast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(showToast._t); showToast._t = setTimeout(() => t.classList.remove("show"), 1800);
+}
+async function copyText(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    // fallback untuk browser lama / tanpa izin clipboard
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (_) {}
+    document.body.removeChild(ta);
+  }
+  showToast((label || "Disalin") + " ✓");
+}
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ---------- crypto ---------- */
+async function deriveKey(password, saltBytes) {
+  const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: saltBytes, iterations: 100000, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+  );
+}
+async function encryptVault(key, dataObj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(dataObj)));
+  return { iv: b64(iv), data: b64(ct) };
+}
+async function decryptVault(key, blob) {
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(blob.iv) }, key, unb64(blob.data));
+  return JSON.parse(dec.decode(pt));
+}
+function getSalt() {
+  let s = localStorage.getItem(LS_SALT);
+  if (!s) { s = b64(crypto.getRandomValues(new Uint8Array(16))); localStorage.setItem(LS_SALT, s); }
+  return unb64(s);
+}
+async function saveVault() {
+  const blob = await encryptVault(masterKey, { entries });
+  localStorage.setItem(LS_KEY, JSON.stringify(blob));
+}
+async function loadVault() {
+  const raw = localStorage.getItem(LS_KEY);
+  if (!raw) return { entries: [] };
+  return decryptVault(masterKey, JSON.parse(raw));
+}
+function hasVault() { return !!localStorage.getItem(LS_KEY); }
+
+/* ---------- lock / unlock ---------- */
+function showLock() {
+  $("lockScreen").style.display = "flex";
+  $("app").style.display = "none";
+  $("fab").style.display = "none";
+  if (hasVault()) { $("setupCard").style.display = "none"; $("unlockCard").style.display = "block"; }
+  else { $("unlockCard").style.display = "none"; $("setupCard").style.display = "block"; }
+}
+function showApp() {
+  $("lockScreen").style.display = "none";
+  $("app").style.display = "flex";
+  $("fab").style.display = "flex";
+  renderList();
+}
+async function doSetup() {
+  const pw = $("setupPw").value, pw2 = $("setupPw2").value;
+  const err = $("setupErr");
+  if (pw.length < 6) { err.textContent = "Master password minimal 6 karakter."; return; }
+  if (pw !== pw2) { err.textContent = "Password tidak sama, cek lagi."; return; }
+  err.textContent = "";
+  masterKey = await deriveKey(pw, getSalt());
+  entries = [];
+  await saveVault();
+  $("setupPw").value = ""; $("setupPw2").value = "";
+  showToast("Brankas dibuat ✓");
+  showApp();
+}
+async function doUnlock() {
+  const pw = $("unlockPw").value;
+  const err = $("unlockErr");
+  if (!pw) { err.textContent = "Isi master password dulu."; return; }
+  err.textContent = "";
+  try {
+    masterKey = await deriveKey(pw, getSalt());
+    const vault = await loadVault();
+    entries = Array.isArray(vault.entries) ? vault.entries : [];
+    $("unlockPw").value = "";
+    showApp();
+  } catch (e) {
+    masterKey = null;
+    err.textContent = "Master password salah. Coba lagi.";
+  }
+}
+function doLock() {
+  masterKey = null; entries = []; openEntryId = null; editingId = null;
+  $("searchInput").value = "";
+  showLock();
+}
+
+/* ---------- render list ---------- */
+function avatarColor(name) {
+  const hues = [190, 160, 45, 280, 340, 210, 130, 20];
+  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 997;
+  return hues[h % hues.length];
+}
+function renderList() {
+  const q = $("searchInput").value.trim().toLowerCase();
+  const filtered = entries.filter(e =>
+    !q || e.site.toLowerCase().includes(q) || e.user.toLowerCase().includes(q) || (e.notes || "").toLowerCase().includes(q)
+  );
+  $("countLabel").textContent = entries.length === 0
+    ? ""
+    : (filtered.length === entries.length
+        ? entries.length + " login tersimpan"
+        : filtered.length + " dari " + entries.length + " login");
+  const list = $("list");
+  if (entries.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="big">🗝️</div><p>Belum ada login tersimpan.<br>Tap tombol <b>+</b> di kanan bawah untuk tambah yang pertama.</p></div>`;
+    return;
+  }
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="big">🔍</div><p>Tidak ketemu "<b>${escapeHtml(q)}</b>".<br>Coba kata kunci lain.</p></div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(e => {
+    const open = openEntryId === e.id;
+    const letter = escapeHtml((e.site || "?").trim().charAt(0).toUpperCase());
+    return `<div class="entry${open ? " open" : ""}" data-id="${e.id}">
+      <button class="entry-head" data-act="toggle">
+        <div class="avatar" style="background:linear-gradient(135deg, hsl(${avatarColor(e.site)} 80% 60%), hsl(${(avatarColor(e.site)+40)%360} 80% 50%))">${letter}</div>
+        <div class="entry-info">
+          <div class="entry-name">${escapeHtml(e.site)}</div>
+          <div class="entry-user">${escapeHtml(e.user)}</div>
+        </div>
+        <span class="chev">▾</span>
+      </button>
+      <div class="entry-body">
+        <div class="field-row">
+          <span class="field-label">Username</span>
+          <span class="field-val">${escapeHtml(e.user)}</span>
+          <button class="copy-btn" data-act="copy-user">Salin</button>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Password</span>
+          <span class="field-val mono" data-pw="${escapeHtml(e.pass)}" data-shown="0">••••••••</span>
+          <button class="copy-btn" data-act="toggle-pw">Lihat</button>
+          <button class="copy-btn" data-act="copy-pass">Salin</button>
+        </div>
+        ${e.notes ? `<div class="notes-box">${escapeHtml(e.notes)}</div>` : ""}
+        <div class="entry-actions">
+          <button class="btn btn-ghost" data-act="edit">✏️ Edit</button>
+          <button class="btn btn-danger" data-act="delete">🗑️ Hapus</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- list events (delegation) ---------- */
+$("list").addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const card = ev.target.closest(".entry");
+  if (!card) return;
+  const id = card.dataset.id;
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  const act = btn.dataset.act;
+  if (act === "toggle") {
+    openEntryId = openEntryId === id ? null : id;
+    renderList();
+  } else if (act === "copy-user") {
+    await copyText(e.user, "Username disalin");
+    btn.classList.add("copied"); btn.textContent = "✓"; setTimeout(() => { btn.classList.remove("copied"); btn.textContent = "Salin"; }, 1200);
+  } else if (act === "copy-pass") {
+    await copyText(e.pass, "Password disalin");
+    btn.classList.add("copied"); btn.textContent = "✓"; setTimeout(() => { btn.classList.remove("copied"); btn.textContent = "Salin"; }, 1200);
+  } else if (act === "toggle-pw") {
+    const span = card.querySelector("[data-pw]");
+    const shown = span.dataset.shown === "1";
+    span.textContent = shown ? "••••••••" : e.pass;
+    span.dataset.shown = shown ? "0" : "1";
+    btn.textContent = shown ? "Lihat" : "Sembunyi";
+  } else if (act === "edit") {
+    openEntryForm(e);
+  } else if (act === "delete") {
+    showConfirm("Hapus Login?", `Login <b>${escapeHtml(e.site)}</b> (${escapeHtml(e.user)}) akan dihapus permanen.`, async () => {
+      entries = entries.filter(x => x.id !== id);
+      if (openEntryId === id) openEntryId = null;
+      await saveVault(); renderList(); showToast("Dihapus ✓");
+    });
+  }
+});
+$("searchInput").addEventListener("input", renderList);
+
+/* ---------- add / edit form ---------- */
+function openEntryForm(e) {
+  editingId = e ? e.id : null;
+  $("entryModalTitle").textContent = e ? "Edit Login" : "Tambah Login";
+  $("fSite").value = e ? e.site : "";
+  $("fUser").value = e ? e.user : "";
+  $("fPass").value = e ? e.pass : "";
+  $("fPass").type = "password";
+  $("toggleFormPw").textContent = "👁️";
+  $("fNotes").value = e ? (e.notes || "") : "";
+  $("entryErr").textContent = "";
+  $("entryModal").classList.add("show");
+  setTimeout(() => $("fSite").focus(), 100);
+}
+function closeModal(id) { $(id).classList.remove("show"); }
+$("fab").addEventListener("click", () => openEntryForm(null));
+$("entryCancelBtn").addEventListener("click", () => closeModal("entryModal"));
+$("toggleFormPw").addEventListener("click", () => {
+  const inp = $("fPass");
+  inp.type = inp.type === "password" ? "text" : "password";
+  $("toggleFormPw").textContent = inp.type === "password" ? "👁️" : "🙈";
+});
+$("genPwBtn").addEventListener("click", () => {
+  const chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#$%&*";
+  let pw = "";
+  const arr = crypto.getRandomValues(new Uint8Array(16));
+  for (const n of arr) pw += chars[n % chars.length];
+  $("fPass").value = pw;
+  $("fPass").type = "text";
+  $("toggleFormPw").textContent = "🙈";
+  showToast("Password acak dibuat ✓");
+});
+$("entrySaveBtn").addEventListener("click", async () => {
+  const site = $("fSite").value.trim();
+  const user = $("fUser").value.trim();
+  const pass = $("fPass").value;
+  const notes = $("fNotes").value.trim();
+  const err = $("entryErr");
+  if (!site) { err.textContent = "Nama situs / aplikasi wajib diisi."; return; }
+  if (!user) { err.textContent = "Username / email wajib diisi."; return; }
+  if (!pass) { err.textContent = "Password wajib diisi."; return; }
+  err.textContent = "";
+  if (editingId) {
+    const e = entries.find(x => x.id === editingId);
+    if (e) { e.site = site; e.user = user; e.pass = pass; e.notes = notes; e.updatedAt = Date.now(); }
+  } else {
+    entries.unshift({ id: uid(), site, user, pass, notes, createdAt: Date.now(), updatedAt: Date.now() });
+  }
+  await saveVault();
+  closeModal("entryModal");
+  renderList();
+  showToast("Tersimpan ✓");
+});
+
+/* ---------- settings ---------- */
+$("settingsBtn").addEventListener("click", () => $("settingsModal").classList.add("show"));
+$("settingsCloseBtn").addEventListener("click", () => closeModal("settingsModal"));
+$("lockBtn").addEventListener("click", doLock);
+
+$("exportBtn").addEventListener("click", () => {
+  const blob = new Blob([localStorage.getItem(LS_KEY) || ""], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "passku-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("Backup diunduh ✓");
+});
+$("importBtn").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", async (ev) => {
+  const file = ev.target.files[0];
+  ev.target.value = "";
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const blob = JSON.parse(text);
+    if (!blob.iv || !blob.data) throw new Error("format");
+    // verifikasi: coba dekripsi dengan kunci yang sedang aktif
+    const data = await decryptVault(masterKey, blob);
+    if (!Array.isArray(data.entries)) throw new Error("format");
+    showConfirm("Pulihkan Backup?", `Backup berisi <b>${data.entries.length} login</b>. Data yang sekarang akan <b>diganti</b> dengan isi backup.`, async () => {
+      entries = data.entries;
+      await saveVault();
+      closeModal("settingsModal");
+      renderList();
+      showToast("Backup dipulihkan ✓");
+    });
+  } catch (e) {
+    showToast("Backup tidak valid / password beda ✗");
+  }
+});
+$("changePwBtn").addEventListener("click", () => {
+  closeModal("settingsModal");
+  $("oldPw").value = ""; $("newPw").value = ""; $("newPw2").value = "";
+  $("changePwErr").textContent = "";
+  $("changePwModal").classList.add("show");
+});
+$("changePwCancelBtn").addEventListener("click", () => closeModal("changePwModal"));
+$("changePwSaveBtn").addEventListener("click", async () => {
+  const oldPw = $("oldPw").value, newPw = $("newPw").value, newPw2 = $("newPw2").value;
+  const err = $("changePwErr");
+  try {
+    const testKey = await deriveKey(oldPw, getSalt());
+    await decryptVault(testKey, JSON.parse(localStorage.getItem(LS_KEY)));
+  } catch (e) { err.textContent = "Master password lama salah."; return; }
+  if (newPw.length < 6) { err.textContent = "Password baru minimal 6 karakter."; return; }
+  if (newPw !== newPw2) { err.textContent = "Password baru tidak sama."; return; }
+  err.textContent = "";
+  // salt baru + kunci baru, enkripsi ulang
+  const newSalt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  localStorage.setItem(LS_SALT, newSalt);
+  masterKey = await deriveKey(newPw, unb64(newSalt));
+  await saveVault();
+  closeModal("changePwModal");
+  showToast("Master password diganti ✓");
+});
+$("wipeBtn").addEventListener("click", () => {
+  closeModal("settingsModal");
+  showConfirm("Hapus SEMUA Data?", `Seluruh <b>${entries.length} login</b> akan dihapus permanen dari HP ini. Pastikan sudah backup dulu kalau masih butuh.`, async () => {
+    localStorage.removeItem(LS_KEY);
+    localStorage.removeItem(LS_SALT);
+    doLock();
+    showToast("Semua data dihapus");
+  }, "Ya, Hapus Semua");
+});
+
+/* ---------- confirm modal ---------- */
+function showConfirm(title, html, action, yesLabel) {
+  $("confirmTitle").textContent = title;
+  $("confirmText").innerHTML = html;
+  $("confirmYesBtn").textContent = yesLabel || "Ya, Hapus";
+  confirmAction = action;
+  $("confirmModal").classList.add("show");
+}
+$("confirmNoBtn").addEventListener("click", () => { confirmAction = null; closeModal("confirmModal"); });
+$("confirmYesBtn").addEventListener("click", async () => {
+  const fn = confirmAction; confirmAction = null;
+  closeModal("confirmModal");
+  if (fn) await fn();
+});
+
+/* ---------- lock screen events ---------- */
+$("setupBtn").addEventListener("click", doSetup);
+$("unlockBtn").addEventListener("click", doUnlock);
+$("unlockPw").addEventListener("keydown", (e) => { if (e.key === "Enter") doUnlock(); });
+$("setupPw2").addEventListener("keydown", (e) => { if (e.key === "Enter") doSetup(); });
+$("resetAllBtn").addEventListener("click", () => {
+  showConfirm("Hapus Semua & Mulai Ulang?", "Semua data login yang tersimpan akan dihapus permanen. Lanjutkan?", () => {
+    localStorage.removeItem(LS_KEY);
+    localStorage.removeItem(LS_SALT);
+    location.reload();
+  }, "Ya, Hapus Semua");
+});
+
+/* tutup modal kalau tap di luar */
+document.querySelectorAll(".modal-overlay").forEach(ov => {
+  ov.addEventListener("click", (e) => { if (e.target === ov) ov.classList.remove("show"); });
+});
+/* kunci otomatis kalau tab disembunyikan 5 menit (opsional, aman) */
+let hiddenAt = null;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); }
+  else if (hiddenAt && masterKey && Date.now() - hiddenAt > 5 * 60 * 1000) { doLock(); showToast("Brankas dikunci otomatis 🔒"); }
+});
+
+/* ---------- init ---------- */
+showLock();
+</script>
+</body>
+</html>
